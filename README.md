@@ -11,49 +11,39 @@ This action is useful for:
 - repository maintenance tasks
 - any workflow triggered by `on.schedule`
 
-## Quick Start
+## Test your first heartbeat
 
-Create a QuietPulse job, copy its ping URL, store it as a GitHub Actions secret, and send a heartbeat at the end of your scheduled workflow.
+If your workflow didn't start at all, GitHub won't show a failed run. QuietPulse can alert on the missing completion signal. Follow the [missed-schedule guide](https://quietpulse.xyz/blog/github-actions-schedule-not-triggering-fix?utm_source=github&utm_medium=readme&utm_campaign=missed_workflow) for the full setup and troubleshooting.
+
+1. Create a QuietPulse monitor with a **24-hour interval** and a **30-minute grace period** for the daily example below.
+2. Copy the full ping URL into a repository secret named `QUIETPULSE_PING_URL` under **Settings → Secrets and variables → Actions**. The action masks the URL in its logs.
+3. Save the example as `.github/workflows/quietpulse-smoke-test.yml` on the default branch. Use **Actions → QuietPulse heartbeat smoke test → Run workflow**, then confirm the last ping updated in QuietPulse.
 
 ```yaml
-name: Nightly Backup
+name: QuietPulse heartbeat smoke test
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
 
 jobs:
-  backup:
+  smoke-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Run a test task
+        run: echo 'Smoke test complete'
 
-      - name: Backup database
-        run: |
-          pg_dump "$DATABASE_URL" > backup.sql
-
-      - name: Send heartbeat to QuietPulse
+      - name: Send the success heartbeat
+        if: ${{ success() }}
         uses: vadyak/quietpulse-actions@v1
         with:
           ping_url: ${{ secrets.QUIETPULSE_PING_URL }}
 ```
 
-## Setup
-
-1. Create a QuietPulse account at [quietpulse.xyz](https://quietpulse.xyz).
-2. Create a job for the scheduled workflow you want to monitor.
-3. Copy the job's ping URL.
-4. In your GitHub repository, go to **Settings -> Secrets and variables -> Actions**.
-5. Add a repository secret named `QUIETPULSE_PING_URL`.
-6. Use the action in the scheduled workflow that should report success.
-
-Recommended secret value:
-
-```text
-https://quietpulse.xyz/ping/your-endpoint-token
-```
-
-The action masks the ping URL/token in logs before sending the request.
+This sample runs daily at 02:17 UTC. After confirming the ping, add the final heartbeat step to your existing workflow, after the job's critical work succeeds. A manual run verifies the integration, not the scheduled trigger.
 
 ## Why Heartbeat Monitoring?
 
@@ -155,7 +145,7 @@ For strict "only successful completion counts" monitoring, place the heartbeat a
 ## Related
 
 - QuietPulse: <https://quietpulse.xyz>
-- GitHub Actions schedule troubleshooting guide: <https://quietpulse.xyz/blog/github-actions-schedule-not-triggering-fix>
+- [GitHub Actions schedule troubleshooting guide](https://quietpulse.xyz/blog/github-actions-schedule-not-triggering-fix?utm_source=github&utm_medium=readme&utm_campaign=missed_workflow)
 - GitHub Actions monitoring guide: <https://quietpulse.xyz/blog/github-actions-monitoring-cron-fail-alerts>
 
 ## License
